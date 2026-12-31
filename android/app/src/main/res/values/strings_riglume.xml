@@ -1,7 +1,12 @@
 <resources>
     <string name="rl_title">Nearby PCs</string>
     <string name="rl_search">Looking on Wi-Fi…</string>
-    <string name="rl_hint">First time? Scan the pairing QR code in PC settings and compare the two codes.</string>
+    <string name="rl_hint">Scan here to pair, then compare the codes on both screens.</string>
+    <string name="rl_scan">Scan to pair</string>
+    <string name="rl_scan_guide">Open Wi-Fi pairing in PC settings. Fit the whole QR code inside the frame.</string>
+    <string name="rl_scan_invalid">Scan the pairing QR code from RigLume on your PC.</string>
+    <string name="rl_scan_unavailable">Camera unavailable. You can paste a pairing link instead.</string>
+    <string name="rl_scan_back">Back</string>
     <string name="rl_empty">No PC found. Check the same LAN and discovery settings, or scan the pairing QR code on the PC.</string>
     <string name="rl_pair">Pair</string>
     <string name="rl_refresh">Refresh</string>

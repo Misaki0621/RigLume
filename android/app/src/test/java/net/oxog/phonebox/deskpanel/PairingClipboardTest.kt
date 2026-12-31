@@ -33,6 +33,30 @@ class PairingClipboardTest {
         assertTrue(PairingClipboard.accept(valid + "&c=x") is PairingClipboard.Result.NotALink)
     }
 
+    @Test fun cameraDecodesTheDesktopQrWithoutOpeningAnExternalUri() {
+        val original = link(host = "pair/", scheme = "riglume", pc = "%E4%B9%A6%E6%88%BF%20PC")
+        val image = com.google.zxing.qrcode.QRCodeWriter().encode(
+            original, com.google.zxing.BarcodeFormat.QR_CODE, 512, 512
+        )
+        val luma = ByteArray(512 * 512) { if (image[it % 512, it / 512]) 0 else -1 }
+        val source = com.google.zxing.PlanarYUVLuminanceSource(luma, 512, 512, 0, 0, 512, 512, false)
+        val bitmap = com.google.zxing.BinaryBitmap(com.google.zxing.common.HybridBinarizer(source))
+        val decoded = com.google.zxing.qrcode.QRCodeReader().decode(bitmap)
+        val pairing = requireNotNull(PairingClipboard.scanned(decoded.text))
+        assertEquals("书房 PC", pairing.pc)
+        assertEquals("AB12 CD34", pairing.check)
+        assertEquals(code, pairing.code)
+        assertEquals(8766, pairing.port)
+    }
+
+    @Test fun cameraRejectsOtherCodesAndIncompleteOrAmbiguousLinks() {
+        val qr = link(host = "pair/", scheme = "riglume")
+        for (input in listOf(null, "https://example.org", link(), qr.substringBefore("&c="),
+                qr + "&c=other", qr.replace("pair/", "else/"), qr + "\n" + qr, qr.take(40))) {
+            assertTrue(PairingClipboard.scanned(input) == null)
+        }
+    }
+
     private fun asLink(text: CharSequence?): AgentLink.PairLink {
         val result = PairingClipboard.accept(text)
         assertTrue("expected a link, got $result", result is PairingClipboard.Result.Link)

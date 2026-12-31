@@ -1009,6 +1009,25 @@ class MainActivity : Activity(), SensorEventListener {
         demo.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
     }
 
+    private var reopenNearbyAfterScan = false
+
+    private fun scanPairingCode() {
+        scanGeneration++
+        nearbyDialog?.dismiss()
+        startActivityForResult(Intent(this, RigScanActivity::class.java), RigScanActivity.REQUEST)
+    }
+
+    @Deprecated("Framework Activity result callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != RigScanActivity.REQUEST || isFinishing || destroyed) return
+        val text = data?.getStringExtra(RigScanActivity.RESULT)
+        data?.removeExtra(RigScanActivity.RESULT)
+        val pairing = if (resultCode == RESULT_OK) PairingClipboard.scanned(text) else null
+        if (pairing != null) confirmPairing(pairing)
+        else reopenNearbyAfterScan = true
+    }
+
     private fun showNearby(initial: List<RigNearby.Hint>? = null) {
         if (isFinishing || isDestroyed || nearbyDialog != null || demoDialog != null) return
         val generation = ++scanGeneration
@@ -1018,6 +1037,11 @@ class MainActivity : Activity(), SensorEventListener {
             orientation = android.widget.LinearLayout.VERTICAL
             setPadding(space, space / 2, space, 0)
         }
+        rows.addView(android.widget.Button(this).apply {
+            text = ctx.getString(R.string.rl_scan)
+            isAllCaps = false
+            setOnClickListener { scanPairingCode() }
+        })
         val status = TextView(this).apply { text = ctx.getString(R.string.rl_search) }
         rows.addView(status)
         val dialog = AlertDialog.Builder(this)
@@ -1053,7 +1077,8 @@ class MainActivity : Activity(), SensorEventListener {
                                 dialog.dismiss()
                                 AlertDialog.Builder(this@MainActivity).setTitle("RigLume  ·  $check")
                                     .setMessage(ctx.getString(R.string.rl_hint))
-                                    .setPositiveButton(ctx.getString(R.string.pair_paste)) { _, _ -> pastePairingLink() }
+                                    .setPositiveButton(ctx.getString(R.string.rl_scan)) { _, _ -> scanPairingCode() }
+                                    .setNeutralButton(ctx.getString(R.string.pair_paste)) { _, _ -> pastePairingLink() }
                                     .setNegativeButton(ctx.getString(R.string.pair_negative), null).show()
                                 return@setOnClickListener
                             }
@@ -1164,7 +1189,12 @@ class MainActivity : Activity(), SensorEventListener {
             isAllCaps = false
             setOnClickListener { settings?.dismiss(); showNearby() }
         })
-        // pairing another computer without a camera: the buttons of this dialog are all taken, so this one sits in the body
+        body.addView(android.widget.Button(this).apply {
+            text = context.getString(R.string.rl_scan)
+            isAllCaps = false
+            setOnClickListener { settings?.dismiss(); scanPairingCode() }
+        })
+        // Pairing another computer without a camera.
         body.addView(android.widget.Button(this).apply {
             text = context.getString(R.string.pair_paste)
             isAllCaps = false
@@ -1617,6 +1647,10 @@ class MainActivity : Activity(), SensorEventListener {
         BridgeBatteryJob.restore(applicationContext)
         if (!hasWeb) return
         resumed = true
+        if (reopenNearbyAfterScan) {
+            reopenNearbyAfterScan = false
+            if (link.route != AgentLink.Route.USB) showNearby()
+        }
         panelInFront = true
         startGraphicsWatch()
         if (pinOnResume && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) pinAgain()

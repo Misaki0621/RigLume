@@ -13,6 +13,12 @@ object PairingClipboard {
     /** A real link is about 400 characters; this bounds what is parsed when the clipboard holds a large text. */
     const val MAX_LENGTH = 2048
 
+    /** The camera only accepts our QR format. Never dispatch a scanned URL to a browser or another app. */
+    fun scanned(text: String?): AgentLink.PairLink? {
+        if (text == null || !text.startsWith("riglume://pair/#")) return null
+        return (accept(text) as? Result.Link)?.link
+    }
+
     sealed interface Result {
         /** A complete, valid pairing link: still to be confirmed by the user. */
         class Link(val link: AgentLink.PairLink) : Result
