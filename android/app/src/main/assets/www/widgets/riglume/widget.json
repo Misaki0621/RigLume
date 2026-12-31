@@ -1,0 +1,3 @@
+[
+  {"type":"riglume","category":"Computer","name":"RigLume","icon":"◫","desc":"Landscape PC dashboard with a theme picker and a drive of your choice.","w":12,"h":6,"minW":6,"minH":3,"options":[{"key":"drive","label":"Drive","type":"drive","default":""}]}
+]

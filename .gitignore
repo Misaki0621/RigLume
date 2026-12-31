@@ -1,0 +1,108 @@
+# .NET
+bin/
+obj/
+.vs/
+*.user
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/.kotlin/
+*.iml
+
+# Signing keys never belong in the repo
+*.jks
+*.keystore
+*.p12
+
+# Build output
+dist/
+
+# iOS / Xcode: the project is generated from ios/PhoneBox/project.yml by XcodeGen
+ios/PhoneBox/PhoneBox.xcodeproj/
+ios/PhoneBox/Support/Info.plist
+ios/PhoneBox/build/
+DerivedData/
+
+# Local tooling / personal data
+.temp_files/
+.playwright-mcp/
+.claude/
+extras/**/backup/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# runtime data written by test runs of the agent (never commit settings or tokens)
+.config/
+.local/
+config.json.bak
+
+# UI tests (tools/ui-tests)
+.ui-site/
+ui-test-report/
+
+# coverage reports (tests/coverage.ps1; CI keeps them as an artifact)
+/coverage/
+/.temp-ui-coverage.json
+tools/ui-tests/node_modules/
+tools/ui-tests/test-results/
+
+.wrongstack/
+/.wrongstack/*
+
+
+*.log
+*.txt
+# Python bytecode
+__pycache__/
+*.pyc
+acp-sessions/
+!/.wrongstack/
+!/.wrongstack/project.json
+_site/
+
+# RigLume local files
+.env
+.env.*
+*.pfx
+*.key
+adbkey*
+*.local.json
+/local/
+captures/
+pairings/
+*.etl
+*.dmp
+*.pcap*
+*.apk
+*.aab
+
+# Device diagnostics, agent state and local credentials
+**/.config/
+**/.local/
+*.pem
+*.p8
+*.p12
+*.cer
+*.kdbx
+*.ppk
+*.der
+*.pcapng
+*.sqlite*
+*.db
+*.bak
+*.exe
+*.dll
+*.sys
+**/config.json
+**/credentials.json
+**/secrets.json
+**/diagnostics/
+**/local.properties
+**/id_ed25519*
+**/id_rsa*

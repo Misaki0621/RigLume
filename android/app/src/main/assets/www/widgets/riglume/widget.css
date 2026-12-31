@@ -1,0 +1,123 @@
+/* Scoped to the RigLume panel. Geometry uses the widget's own dimensions, including in the editor. */
+.rl-panel {
+  --ink:#f5f8ff; --muted:#c4d1e0; --cpu:#73f7db; --gpu:#ffc48e; --ram:#accaFF;
+  --layer:rgba(18,26,49,.58); --edge:1px solid rgba(255,255,255,.19);
+  --round:1.36em; --shade:inset 0 1px 0 rgba(255,255,255,.13),0 .38em 1.5em #030a1c22;
+  --bg:radial-gradient(ellipse at 8% 10%,#205878,transparent 55%),
+    radial-gradient(ellipse at 91% 92%,#62365e,transparent 58%),radial-gradient(ellipse at 63% 11%,#363d79,transparent 49%),#0e172b;
+  --menu:#142134; --g:1em; --grid:rgba(149,179,219,.14);
+  position:relative; isolation:isolate; box-sizing:border-box;
+  width:100%; height:100%; min-height:0; min-width:0; overflow:hidden;
+  padding:0 1.6em 1.3em; color:var(--ink); background:var(--bg);
+  font:500 10px/1.12 "Segoe UI",Roboto,Arial,sans-serif;
+  font-variant-numeric:tabular-nums; text-align:left; letter-spacing:normal; text-transform:none;
+  display:flex; flex-direction:column; border-radius:var(--round);
+}
+.rl-panel *, .rl-panel *::before {box-sizing:border-box}
+.rl-panel button,.rl-panel input{cursor:pointer;color:inherit;font:inherit;background:transparent;padding:0;border:none;box-shadow:none;min-width:0;min-height:0;letter-spacing:normal;touch-action:manipulation}
+.rl-panel button:focus-visible,.rl-panel input:focus-visible{outline:2px solid var(--cpu);outline-offset:-3px}
+.rl-panel .rl-head,.rl-panel .rl-line,.rl-panel .rl-label,.rl-panel .rl-axis,
+.rl-panel .rl-host,.rl-panel .rl-logo,.rl-panel .rl-live,.rl-panel .rl-looks {
+  display:flex;align-items:center;white-space:nowrap;min-width:0;gap:.55em
+}
+.rl-panel .rl-head {height:4.65em;flex:none;gap:1.6em; padding:0 .36em}
+.rl-panel .rl-logo {font-size:1.52em;font-weight:750;letter-spacing:-.04em}
+.rl-panel .rl-logo i {width:.3em;height:1em;transform:skew(-19deg);background:var(--cpu);box-shadow:.46em 0 0 var(--ink);margin:0 .46em 0 .14em}
+.rl-panel .rl-host,.rl-panel .rl-looks{height:100%;font-size:1.33em;font-weight:650;flex:none;max-width:41%}
+.rl-panel .rl-host span,.rl-panel .rl-label [data-k=drive]{overflow:hidden;text-overflow:ellipsis}
+.rl-panel .rl-host span {font-family:Consolas,monospace}
+.rl-panel .rl-looks i{height:1em;width:1em;border-radius:50%;border:2px solid currentColor;background:linear-gradient(135deg,var(--ink) 50%,transparent 50%)}
+.rl-panel .rl-live{margin-left:auto;color:var(--cpu);font:700 1.17em Consolas,monospace;letter-spacing:.045em}
+.rl-panel .rl-live::before{content:"";width:.55em;height:.55em;border-radius:50%;background:currentColor}
+.rl-panel.rl-offline .rl-live{color:var(--gpu)}
+.rl-panel.rl-offline .rl-grid{opacity:.48}
+.rl-panel .rl-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1.98fr) minmax(0,1fr);gap:var(--g);flex:1;min-height:0}
+.rl-panel .rl-card{--accent:var(--cpu);position:relative;min-width:0;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;padding:1.07em 1.52em;border-radius:var(--round);background:var(--layer);border:var(--edge);box-shadow:var(--shade)}
+.rl-panel .rl-gpu {--accent:var(--gpu)}
+.rl-panel .rl-ram {--accent:var(--ram)}
+.rl-panel .rl-drive {--accent:var(--muted)}
+.rl-panel .rl-label{color:var(--accent);font-size:1.46em;letter-spacing:.05em;font-weight:750;flex:none}
+.rl-panel .rl-label i{width:.24em;height:.92em;border-radius:.1em;background:currentColor;flex:none}
+.rl-panel .rl-label small{margin-left:auto;font:500 .78em Consolas,"Roboto Mono",monospace;color:var(--muted);letter-spacing:.01em}
+.rl-panel .rl-label small b{font-weight:700;color:var(--ink)}
+.rl-panel .rl-line,.rl-panel .rl-axis{justify-content:space-between}
+.rl-panel .rl-line{margin:.18em 0;line-height:1.06}
+.rl-panel .rl-load{display:flex;align-items:baseline;gap:.44em}
+.rl-panel .rl-load strong{font:700 5.45em/1 Arial,sans-serif;letter-spacing:-.055em}
+.rl-panel .rl-load em{font-size:2.14em;font-weight:650;color:var(--accent);font-style:normal}
+.rl-panel .rl-values{display:flex;gap:1.55em;align-items:center}
+.rl-panel .rl-values span,.rl-panel .rl-drive .rl-line span{font:500 1.22em Consolas,monospace;color:var(--muted)}
+.rl-panel .rl-values b,.rl-panel .rl-drive .rl-line b{font:700 1.86em Arial,sans-serif;letter-spacing:-.035em;color:var(--ink)}
+.rl-panel .rl-plot {min-height:1.2em;flex:1;position:relative;overflow:hidden;margin:.32em 0 .24em;color:var(--accent);
+  background:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:100% 25%,16.66667% 100%;border-bottom:1px solid var(--grid)}
+.rl-panel .rl-plot svg{width:100%;height:100%;display:block;position:absolute;inset:0}
+.rl-panel .rl-axis{font:500 1em Consolas,monospace;color:var(--muted)}
+.rl-panel .rl-ram .rl-load strong {font-size:3.65em}
+.rl-panel .rl-ram .rl-load em{font-size:1.65em}
+.rl-panel .rl-meter{height:2.5em;width:71%;background:var(--grid);border-radius:.26em;overflow:hidden;
+  -webkit-mask-image:repeating-linear-gradient(90deg,#000 0,#000 .58em,transparent .58em,transparent .78em);
+  mask-image:repeating-linear-gradient(90deg,#000 0,#000 .58em,transparent .58em,transparent .78em)}
+.rl-panel .rl-meter i{display:block;background:var(--ram);height:100%}
+.rl-panel .rl-drive .rl-line {min-height:3.7em;justify-content:space-between}
+.rl-panel .rl-drive .rl-line b{font-size:2.1em}
+.rl-panel .rl-drive .rl-line em{font:600 1.65em Arial,sans-serif;color:var(--cpu)}
+.rl-panel .rl-drive .rl-line span+span em{color:var(--gpu)}
+.rl-panel .rl-menu[hidden]{display:none!important}
+.rl-panel .rl-menu{position:absolute;z-index:4;right:1.45em;top:4.3em;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(44em,94%);max-height:calc(100% - 5em);overflow:auto;gap:.55em;padding:1.1em 4.9em 1.1em 1.1em;border:var(--edge);background:var(--menu);border-radius:var(--round);box-shadow:0 1em 5em #05081180}
+.rl-panel .rl-menu[data-kind=hosts]{left:1.45em;right:auto}
+.rl-panel .rl-menu button,.rl-panel .rl-menu input {border:1px solid var(--grid);border-radius:.46em;min-height:3.2em;background:var(--layer);font-size:1.36em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;padding:0 .72em}
+.rl-panel .rl-menu button[aria-pressed=true]{border-color:var(--cpu);box-shadow:inset 0 0 0 1px var(--cpu)}
+.rl-panel .rl-menu [data-look]::before{content:"";display:inline-block;vertical-align:middle;margin-right:.5em;width:1em;height:1em;border-radius:50%;background:var(--chip);border:1px solid #8888}
+.rl-panel .rl-menu input{width:100%;padding:.38em}
+.rl-panel .rl-menu button.rl-close{position:absolute;right:0;top:0;width:2em;height:2em;min-height:0;background:none;border:none;text-align:center;font-size:2.3em;padding:0}
+.rl-panel[data-look=pearl]{
+  --ink:#17283d;--muted:#43586d;--cpu:#086660;--gpu:#9b4523;--ram:#344e9e;--menu:#edf6ff;
+  --edge:1px solid #ffffffcb;--layer:#ffffff91;--grid:#45688c24;
+  --bg:radial-gradient(ellipse at 96% 16%,#ffc8c5,transparent 55%),radial-gradient(ellipse at 18% 9%,#8ed7ee,transparent 57%),radial-gradient(ellipse at 60% 96%,#c2b3fb,transparent 56%),#eef6ff;
+  --shade:inset 0 .08em .16em #fff,0 .45em 1.55em #304d7415;
+}
+.rl-panel[data-look=tint]{
+  --bg:radial-gradient(ellipse at 8% 0%,rgba(var(--rl-tint),.92),transparent 61%),radial-gradient(ellipse at 90% 86%,rgba(var(--rl-tint),.77),transparent 60%),#121628;
+  --layer:rgba(11,16,33,.72);--cpu:#e1fffa;--gpu:#ffe0ae;--ram:#e9deff;--muted:#d6e3f2;
+}
+.rl-panel[data-look=tint] .rl-head{background:#0d1424c9;margin:0 -1.6em;padding:0 1.96em}
+.rl-panel[data-look=tint] .rl-grid{padding-top:.5em}
+.rl-panel[data-look=y2k]{
+  --ink:#f3f4ff;--muted:#c0c8ff;--cpu:#c4ff38;--gpu:#ff91ed;--ram:#76e8ff;--menu:#1a1657;
+  --bg:repeating-linear-gradient(-35deg,#ffffff06 0 1px,transparent 1px 12px),radial-gradient(ellipse at 80% 80%,#5033bc,#191559 60%,#080c24);
+  --layer:linear-gradient(148deg,#16145b,#0f0e2e 46%,#342484);--edge:.15em solid #aab8ff;
+  --round:2.9em .95em 2.9em .95em;--shade:inset 0 .13em .06em #fff9,inset 0 -.25em .5em #676cff77,0 .19em 0 #09063f;
+}
+.rl-panel[data-look=y2k] .rl-logo,.rl-panel[data-look=y2k] .rl-load strong{font-style:italic;font-weight:900;text-shadow:.037em .032em 0 #8471fa}
+.rl-panel[data-look=y2k] .rl-label i{width:1.35em;height:.63em;transform:skew(-24deg);border:2px solid currentColor;border-radius:50%;background:transparent}
+.rl-panel[data-look=soft]{
+  --ink:#2a4058;--muted:#485d75;--cpu:#126456;--gpu:#994627;--ram:#3f5797;--menu:#e3eaf2;
+  --bg:#dfe7ef;--layer:#dfe7ef;--edge:1px solid #e6eef6;--g:1.63em;--round:1.75em;--grid:#596f8521;
+  --shade:.52em .52em 1.05em #a5b3c899,-.47em -.47em .96em #ffffffed;
+}
+.rl-panel[data-look=soft] .rl-meter{mask-image:none;-webkit-mask-image:none;border-radius:2em;box-shadow:inset .25em .25em .4em #aab8c9,inset -.2em -.2em .4em white;padding:.47em}
+.rl-panel[data-look=soft] .rl-meter i{border-radius:1em}
+.rl-panel[data-look=brutal]{
+  --ink:#111;--muted:#181715;--cpu:#004832;--gpu:#800737;--ram:#17277a;--menu:#fff5d8;--bg:#ffcb38;
+  --layer:#fffbec;--grid:#18181826;--edge:.22em solid #111;--round:0;--shade:.37em .37em 0 #111;--g:1.25em;
+}
+.rl-panel[data-look=brutal] .rl-cpu{background:#87ebba}
+.rl-panel[data-look=brutal] .rl-gpu{background:#ff9ca8}
+.rl-panel[data-look=brutal] .rl-ram{background:#b5c5ff}
+.rl-panel[data-look=brutal] .rl-load strong{font-weight:900}
+.rl-panel[data-look=minimal]{
+  --ink:#f0f1f3;--muted:#acb2b9;--cpu:#d1eeeb;--gpu:#fae1cb;--ram:#d8dce1;--menu:#141618;
+  --bg:#090b0d;--layer:#111316;--edge:1px solid #292d31;--round:.55em;--shade:none;--grid:#ffffff0e;
+}
+.rl-panel[data-look=minimal] .rl-load strong{font-weight:400}
+.rl-panel[data-look=minimal] .rl-plot{background:none}
+.rl-panel[data-look=minimal] .rl-label i{display:none}
+.rl-panel.rl-tall .rl-grid{grid-template-columns:100%;grid-template-rows:2fr 2fr 1fr 1fr}
+.rl-panel.rl-tall .rl-head{gap:1em}
+.rl-panel.rl-tall .rl-logo{font-size:0;width:0;overflow:hidden}
+.rl-panel.rl-tall .rl-menu{grid-template-columns:1fr;width:32em}
+@supports (backdrop-filter:blur(1px)) {
+  @media (min-width:960px) and (prefers-reduced-motion:no-preference) {
+    .rl-panel:is([data-look=mist],[data-look=pearl],[data-look=tint]) .rl-card {backdrop-filter:blur(16px) saturate(114%)}
+  }
+}
