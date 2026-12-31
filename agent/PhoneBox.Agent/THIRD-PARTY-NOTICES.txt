@@ -1,4 +1,18 @@
-PhoneBox agent: third-party software
+RigLume / PhoneBox agent: third-party software
+
+RigLume CPU readings on Windows
+LibreHardwareMonitorLib 0.9.6, DiskInfoToolkit 1.1.2 and RAMSPDToolkit-NDD 1.4.2
+These libraries are distributed unmodified under the Mozilla Public License 2.0.
+License and corresponding sources:
+https://www.mozilla.org/MPL/2.0/
+https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6
+https://github.com/Blacktempel/DiskInfoToolkit
+https://github.com/Blacktempel/RAMSPDToolkit
+HIDSharp 2.6.4, Copyright 2010-2025 James F. Bellinger, Apache License 2.0 (below)
+https://software.seekye.com/hidsharp
+Mono.Posix.NETStandard 1.0.0, Copyright Microsoft Corporation
+https://go.microsoft.com/fwlink/?linkid=869050
+The optional PawnIO driver is installed separately from https://pawnio.eu/
 
 The release agent is self-contained: it includes the .NET runtime and ASP.NET Core, QRCoder, MQTTnet, MailKitLite and
 MimeKitLite, Microsoft.Data.Sqlite (with SQLitePCLRaw and SQLite, below), and on Windows also Windows Forms, the C#/WinRT

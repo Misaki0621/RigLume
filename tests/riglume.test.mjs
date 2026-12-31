@@ -14,9 +14,11 @@ test('uses the maximum valid core clock, physical RAM and decimal disk rates', (
 });
 test('labels OS clock separately and always prefers measured core clocks', () => {
   const os = sampleOf({cpuOsClockMhz: 3250});
-  assert.deepEqual([os.clock, os.clockLabel], ['3.25', 'OS CLOCK']);
+  assert.deepEqual([os.clock, os.clockLabel], ['3.25', 'OS REPORTED']);
+  assert.equal(sampleOf({cpuOsClockMhz: 3250}, null, true).clockLabel, '系统报告频率');
   const sensor = sampleOf({cpuOsClockMhz: 3250, cpuCores: [{clockMhz: 4250}]});
-  assert.deepEqual([sensor.clock, sensor.clockLabel], ['4.25', 'MAX CLOCK']);
+  assert.deepEqual([sensor.clock, sensor.clockLabel], ['4.25', 'MAX CORE']);
+  assert.equal(sampleOf({cpuCores:[{clockMhz:4250}]}, null, true).clockLabel, '最高核心频率');
   assert.equal(sampleOf({cpuOsClockMhz: 0}).clock, '—');
 });
 test('missing sensors are never turned into zero', () => {

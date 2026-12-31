@@ -64,6 +64,25 @@ internal static partial class DiskTemps
 #endif
         OperatingSystem.IsLinux() ? new LinuxDiskTemps() : null;
 
+    // STORAGE_TEMPERATURE_DATA_DESCRIPTOR. The temperatures in the header are warning limits.
+    // Only index zero represents the drive itself. Other indexes can be component sensors.
+    internal static double? WindowsTemperature(ReadOnlySpan<byte> data)
+    {
+        if (data.Length < 40) return null;
+        var size = BitConverter.ToUInt32(data[4..]);
+        int count = BitConverter.ToUInt16(data[12..]);
+        // Some NVMe drivers return Size = 40 (one entry) but InfoCount includes additional
+        // sensors. Read the complete entries covered by both Size and the returned buffer.
+        if (count < 1 || size > data.Length || size < 40) return null;
+        for (int offset = 24; offset + 16 <= size && offset < 24 + count * 16; offset += 16)
+        {
+            if (BitConverter.ToUInt16(data[offset..]) != 0) continue;
+            short c = BitConverter.ToInt16(data[(offset + 2)..]);
+            return c is > 0 and <= 125 ? c : null;
+        }
+        return null;
+    }
+
     // ---------------------------------------------------------------- LibreHardwareMonitor (Windows)
 
     /// <summary>The storage devices in a LibreHardwareMonitor <c>data.json</c> tree: hardware whose id is a storage type

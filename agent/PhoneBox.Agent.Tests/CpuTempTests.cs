@@ -8,6 +8,18 @@ using Xunit;
 /// </summary>
 public sealed class CpuTempTests
 {
+    [Theory]
+    [InlineData("CPU Core #3", true)]
+    [InlineData("Core #12", true)]
+    [InlineData("P-Core #1", true)]
+    [InlineData("E-Core #4", true)]
+    [InlineData("Cores (Average)", false)]
+    [InlineData("Core #1 (Effective)", false)]
+    [InlineData("Bus Speed", false)]
+    [InlineData("Core #", false)]
+    public void RigLumeOnlyUsesIndividualCoreClocks(string name, bool expected) =>
+        Assert.Equal(expected, SystemMonitor.IsRigCoreClock(name));
+
     private static double? Temp(string json)
     {
         using var doc = JsonDocument.Parse(json);

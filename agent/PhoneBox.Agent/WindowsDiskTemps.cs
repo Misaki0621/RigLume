@@ -15,21 +15,42 @@ internal sealed class WindowsDiskTemps : DiskTempReader
 {
     private const uint VolumeDiskExtents = 0x00560000, StorageQueryProperty = 0x002D1400;
     private const long AskEveryMs = 15_000;
-    private readonly Dictionary<string, ((int Number, string[] Models)? Drive, double TotalGb, long At)> _drives = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ((int Number, string[] Models)? Drive, double TotalGb, long At, double? Native)> _drives = new(StringComparer.OrdinalIgnoreCase);
 
     public override IReadOnlyDictionary<string, double> Read(IReadOnlyList<DiskInfo> picked, IReadOnlyList<LhmDrive>? lhm)
     {
         var temps = new Dictionary<string, double>(StringComparer.Ordinal);
-        if (lhm is not { Count: > 0 }) return temps;
         var now = Environment.TickCount64;
         foreach (var d in picked)
         {
             var key = DiskTemps.Key(d);
             if (!_drives.TryGetValue(key, out var known) || known.TotalGb != d.TotalGb || now - known.At >= AskEveryMs)
-                _drives[key] = known = (Drive(key), d.TotalGb, now);
-            if (known.Drive is { } dr && DiskTemps.Match(dr.Number, dr.Models, lhm) is { } t) temps[key] = t;
+            {
+                var drive = Drive(key);
+                _drives[key] = known = (drive, d.TotalGb, now, drive is { } physical ? ReadTemperature(physical.Number) : null);
+            }
+            var monitor = known.Drive is { } dr && lhm != null ? DiskTemps.Match(dr.Number, dr.Models, lhm) : null;
+            if ((monitor ?? known.Native) is { } t) temps[key] = t;
         }
         return temps;
+    }
+
+    // StorageDeviceTemperatureProperty. Only query the selected volume's drive, with no read/write access.
+    private static double? ReadTemperature(int number)
+    {
+        using var disk = CreateFileW(@"\\.\PhysicalDrive" + number, 0, 3, IntPtr.Zero, 3, 0, IntPtr.Zero);
+        if (disk.IsInvalid) return null;
+        var query = new byte[12];
+        query[0] = 52;
+        var result = new byte[1024];
+        var pin = GCHandle.Alloc(query, GCHandleType.Pinned);
+        try
+        {
+            return DeviceIoControl(disk, StorageQueryProperty, pin.AddrOfPinnedObject(), query.Length, result,
+                result.Length, out var length, IntPtr.Zero) && (uint)length <= result.Length
+                ? DiskTemps.WindowsTemperature(result.AsSpan(0, length)) : null;
+        }
+        finally { pin.Free(); }
     }
 
     /// <summary>The physical drive under a volume ("C:") and the names its model may go by: the product id, and the

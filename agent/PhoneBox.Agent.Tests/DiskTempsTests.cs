@@ -6,6 +6,26 @@ using Xunit;
 // model on Windows, the disk's nvme or drivetemp hwmon on Linux; only for the drives a widget shows.
 public sealed class DiskTempsTests : IDisposable
 {
+    [Theory]
+    [InlineData(40, 3, 0, 44, 44d)]
+    [InlineData(40, 1, 0, 43, 43d)]
+    [InlineData(40, 0, 0, 44, null)]
+    [InlineData(40, 1, 1, 44, null)]
+    [InlineData(40, 1, 0, -32768, null)]
+    [InlineData(39, 1, 0, 44, null)]
+    [InlineData(64, 1, 0, 44, null)]
+    public void WindowsDriveTemperature(int size, int count, int index, int degrees, double? expected)
+    {
+        var descriptor = new byte[40];
+        BitConverter.TryWriteBytes(descriptor.AsSpan(4), size);
+        BitConverter.TryWriteBytes(descriptor.AsSpan(8), (short)88); // critical, never a reading
+        BitConverter.TryWriteBytes(descriptor.AsSpan(12), (ushort)count);
+        BitConverter.TryWriteBytes(descriptor.AsSpan(24), (ushort)index);
+        BitConverter.TryWriteBytes(descriptor.AsSpan(26), (short)degrees);
+        Assert.Equal(expected, DiskTemps.WindowsTemperature(descriptor));
+        Assert.Null(DiskTemps.WindowsTemperature(descriptor.AsSpan(0, 26)));
+    }
+
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"phonebox-disk-temps-{Guid.NewGuid():N}");
     public DiskTempsTests() => Directory.CreateDirectory(_dir);
     public void Dispose() { try { Directory.Delete(_dir, recursive: true); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } }

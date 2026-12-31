@@ -11196,10 +11196,11 @@ async function loadInfo() {
     const lhmStatus = $('lhmStatus');
     // without LibreHardwareMonitor, MSI Afterburner may supply the CPU readings: connected, with its name
     const afterburner = i.sensors?.source === 'afterburner';
-    const lhmKey = lhm === 'connected' || afterburner ? 's.lhm.connected' : lhm === 'unavailable' ? 's.lhm.unavailable' : 's.lhm.checking';
-    const lhmText = t(lhmKey) + (afterburner ? ' · MSI Afterburner' : '');
+    const directCpu = i.sensors?.source === 'pawnio';
+    const lhmKey = lhm === 'connected' || afterburner || directCpu ? 's.lhm.connected' : lhm === 'unavailable' ? 's.lhm.unavailable' : 's.lhm.checking';
+    const lhmText = t(lhmKey) + (directCpu ? ' · CPU / PawnIO' : afterburner ? ' · MSI Afterburner' : '');
     // a language change retranslates data-i18n elements, which would drop the name until the next answer
-    if (afterburner) delete lhmStatus.dataset.i18n;
+    if (afterburner || directCpu) delete lhmStatus.dataset.i18n;
     else lhmStatus.dataset.i18n = lhmKey;
     if (lhmStatus.textContent !== lhmText) lhmStatus.textContent = lhmText;
     const rtssHelp = $('rtssHelp');

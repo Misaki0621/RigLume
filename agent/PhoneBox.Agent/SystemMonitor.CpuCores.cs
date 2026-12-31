@@ -8,6 +8,16 @@ public sealed partial class SystemMonitor
 {
     private readonly CpuCoreLoads _coreLoads = new();
 
+    private static readonly string[] RigCorePrefixes = ["Core #", "CPU Core #", "P-Core #", "E-Core #"];
+
+    internal static bool IsRigCoreClock(string name)
+    {
+        foreach (var prefix in RigCorePrefixes)
+            if (name.StartsWith(prefix, StringComparison.Ordinal))
+                return name.Length > prefix.Length && name[prefix.Length..].All(char.IsAsciiDigit);
+        return name == "CPU Core";
+    }
+
     private static readonly HashSet<string> CpuClockMetrics = ["cpuclock", "cpuclockavg", "cpuclockcore"];
 
     /// <summary>Whether each core is read by PhoneBox itself: while an enabled page shows CPU details (#1013), or on

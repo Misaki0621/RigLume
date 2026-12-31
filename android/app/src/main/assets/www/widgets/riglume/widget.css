@@ -1,4 +1,13 @@
 /* Scoped to the RigLume panel. Geometry uses the widget's own dimensions, including in the editor. */
+.page.rig-full { padding:0 !important }
+.page.rig-full > .grid > .w { grid-area:1 / 1 / -1 / -1 !important; padding:0 !important; border:0; border-radius:0 !important }
+.page.rig-full .rl-panel {
+  border-radius:0;
+  padding-left:max(1.6em, env(safe-area-inset-left, 0px) + .4em, var(--shift-clear-left, 0px));
+  padding-right:max(1.6em, env(safe-area-inset-right, 0px) + .4em, var(--shift-clear-right, 0px));
+  padding-top:max(0px, env(safe-area-inset-top, 0px), var(--shift-clear-top, 0px));
+  padding-bottom:max(1.3em, env(safe-area-inset-bottom, 0px), var(--shift-clear-bottom, 0px));
+}
 .rl-panel {
   --ink:#f5f8ff; --muted:#c4d1e0; --cpu:#73f7db; --gpu:#ffc48e; --ram:#accaFF;
   --layer:rgba(18,26,49,.58); --edge:1px solid rgba(255,255,255,.19);

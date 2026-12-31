@@ -17,12 +17,14 @@
 | 字段 | 解释 |
 | --- | --- |
 | `runId`、`seq` | 采集进程实例和样本序号。相同序号不追加点，重启或切换主机重置历史。缺帧留空，最多 61 个点 |
-| `cpu`、`cpuTemp`、`cpuCores[].clockMhz`、`cpuOsClockMhz` | 总负载、温度、可读核心时钟最高值。无核心时钟时单独显示 Windows [CurrentMhz](https://learn.microsoft.com/en-us/windows/win32/power/processor-power-information-str) 最高报告值 `OS CLOCK`，不能据此判断瞬时睿频。MHz 除以 1000 显示 GHz |
+| `cpu`、`cpuTemp`、`cpuCores[].clockMhz`、`cpuOsClockMhz` | 总负载、温度、可读核心时钟最高值。无核心时钟时显示 Windows [CurrentMhz](https://learn.microsoft.com/en-us/windows/win32/power/processor-power-information-str) 最高报告值「系统报告频率」，不能据此判断瞬时睿频。MHz 除以 1000 显示 GHz |
 | `gpu`、`gpus[]` | 选择主显卡的 util、temp、power、vramUsed、vramTotal，保留核显无专用显存的空值 |
 | `ramUsedGb`、`ramTotalGb` | 上游按 1024³ 计算，按 GiB 显示。分母无效则不计算百分比 |
 | `disks[]` | 用上游 `diskOf` 选卷。readBps 和 writeBps 是 B/s，以 10⁶ 换算成 MB/s。tempC 仅在能确认传感器来源时显示 |
 
 收到相同快照的其他事件不能维持实时状态。超过约 5 秒没有新序号，面板显示 OFFLINE 并降低亮度。普通零负载与缺少读数必须能区分。抽取采样间隔或变更单位时同步更新测试。
+
+Windows 在面板活跃期间按需使用 [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/v0.9.6) 的 CPU 模块，每两秒读取一次。驱动由用户单独安装，程序不安装驱动或修改系统防护。每 15 秒按所选卷对应的物理盘查询 [Windows 存储温度](https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntddstor/ns-ntddstor-_storage_temperature_data_descriptor)。只采纳综合温度传感器，不用告警阈值替代。
 
 ## 首次发现流程
 

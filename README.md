@@ -11,10 +11,10 @@
 ## 预览和使用
 
 - **离线看效果**　使用 Node.js 运行 `node tools/riglume-preview.mjs RigLume.html`，打开生成的文件。点右上角切换主题，点主机名切换三台模拟电脑。示例数据不读取本机硬件。
-- **启动**　从本仓库[构建两端](PLAN.md#07维护和回归)。Windows 运行 `PhoneBoxAgent.exe`，右击托盘图标打开设置，可选登录时启动。手机安装独立应用 `app.riglume.panel`。旧配置保留原布局，可在 Pages 中添加 RigLume 模板，在 Drive 选项指定卷。
+- **启动**　从本仓库[构建两端](PLAN.md#07维护和回归)。Windows 运行 `PhoneBoxAgent.exe`，默认留在后台。双击托盘图标打开设置，右击可选择登录时启动。手机安装独立应用 `app.riglume.panel`。单独使用 RigLume 整页模板时背景铺满屏幕，混合布局保留原边距。在 Drive 选项指定卷。
 - **连接**　手机打开后自动查找附近电脑。电脑设置顶部点 **Wi-Fi 配对**，手机打开 RigLume → **附近的电脑** → **扫码配对**，扫描电脑二维码，核对两端识别码再确认。系统相机若只显示 `riglume://` 文字，可复制完整链接并在应用里点 **粘贴配对链接**。二维码和链接含一次性凭据，请勿转发。日常局域网连接无需无线调试。已授权的 USB 数据线也可通过 ADB 连接。点主机名切换电脑，USB 连接期间跟随当前电脑。
 - **主题**　弥散玻璃有深、浅、自选色三种外观，另有 Y2K、新拟物、新野兽派和极简。主题保存在当前显示设备上，仅作用于 RigLume 面板。原版全局主题仍然可用。
-- **读数**　`MAX CLOCK` 取可读核心中的最高时钟。缺少核心传感器时，Windows 可提供 `OS CLOCK`。温度依赖[可用的传感器](docs/GUIDE.md#cpu-temperature-and-power)。缺失显示 `—`，断流时面板变暗。磁盘读写按所选卷统计，默认系统卷。
+- **读数**　「最高核心频率」取本次采样中最快核心的报告值。无可用核心时钟时才显示「系统报告频率」。Windows 上的 CPU 温度可由内置 LibreHardwareMonitorLib 读取，需要另行安装官方签名版 [PawnIO](https://pawnio.eu/)。也可使用[已有传感器](docs/GUIDE.md#cpu-temperature-and-power)。支持的 SSD 可由 Windows 直接提供温度。缺失显示 `—`。磁盘读写按所选卷统计，默认系统卷。
 
 ## English
 

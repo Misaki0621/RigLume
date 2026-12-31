@@ -71,8 +71,9 @@ public sealed partial class SystemMonitor(ILogger<SystemMonitor> log, ConfigStor
     private volatile string _lhmStatus = "checking";
     public string? LhmStatus => _lhmStatus;
     private volatile string? _sensorSource;
-    /// <summary>Where the CPU temperature comes from on Windows: "lhm", "afterburner", or null while neither supplies it.</summary>
-    public string? SensorSource => _sensorSource;
+    /// <summary>The CPU temperature source, independent of whether the external LHM web server is running.</summary>
+    public string? SensorSource => _cpuTemp == null && _rigSensors is { Temp: not null } sample &&
+        Environment.TickCount64 - sample.At < 6000 ? "pawnio" : _sensorSource;
     public string? RaplStatus => null;
     public bool RaplRuleExists => false;
 #else
@@ -119,6 +120,9 @@ public sealed partial class SystemMonitor(ILogger<SystemMonitor> log, ConfigStor
     {
         _ = Task.Run(() => GpuLoop(ct), ct);
         _ = Task.Run(() => CpuTempLoop(ct), ct);
+#if WINDOWS
+        _ = Task.Run(() => RigSensorLoop(ct), ct);
+#endif
 
         var (idle0, total0) = CpuTimes();
         var net = new NetworkRateSampler(NetBytes, log);
@@ -145,10 +149,18 @@ public sealed partial class SystemMonitor(ILogger<SystemMonitor> log, ConfigStor
             var gpus = Gpus.Compose(_nvidia, _lhmGpus, _osGpus);
 
             var (cores, coreMaxLoad) = Cores();
+            var cpuTemp = _cpuTemp;
+#if WINDOWS
+            if (_rigSensors is { } direct && Environment.TickCount64 - direct.At < 6000)
+            {
+                cpuTemp ??= direct.Temp;
+                if (cores is not { Count: > 0 }) cores = direct.Clocks;
+            }
+#endif
 
             PublishSample(new PcSnapshot(
                 Cpu: cpu is { } c ? Math.Round(c, 1) : null,
-                CpuTemp: _cpuTemp,
+                CpuTemp: cpuTemp,
                 CpuName: _cpuName,
                 RamUsedGb: Math.Round(memUsed / Gb, 1),
                 RamTotalGb: Math.Round(memTotal / Gb, 1),

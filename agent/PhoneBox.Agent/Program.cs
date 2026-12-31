@@ -38,7 +38,7 @@ if (args.Contains("--print-install-dir"))
     return;
 }
 
-// Single instance: a second launch opens the running instance's settings page and exits.
+// A repeated Windows shortcut or sign-in launch is silent, even if the agent is already running.
 // After a restart the previous instance may still be shutting down, so wait for it briefly.
 var single = new Mutex(false, endpoint.MutexName);
 var waitMs = args.Contains("--restart") ? 15_000 : 0;
@@ -47,6 +47,7 @@ try { firstInstance = single.WaitOne(waitMs); }
 catch (AbandonedMutexException) { firstInstance = true; }
 if (!firstInstance)
 {
+    if (OperatingSystem.IsWindows() && !args.Contains("--open-settings")) return;
     // the installed agent listens on the port it started on: a port saved since then waits for its restart (#682)
     var running = endpoint.FromArgument ? endpoint
         : endpoint with { Port = HookPorts.ReadPort(Path.Combine(configDir, HookPorts.RunningPortFile)) ?? endpoint.Port };

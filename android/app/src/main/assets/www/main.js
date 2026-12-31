@@ -3952,6 +3952,12 @@ export function buildLayout(still = false) {
       photoBg.set(p.id, { id: p.id, layer: imgs, front: 0, inflight: null, order: [], pos: 0, listAt: 0, nextAt: 0, every: 60_000, urls: new Set(), alive: true });
     }
     PhoneBoxAppearance.page(sec, grid, pageAppearance, { cutoutEdges: cfg.display?.pageEdgesCutout === true });
+    // The standalone RigLume template supplies its own margins inside the themed background.
+    const only = p.widgets.length === 1 && p.widgets[0];
+    if (pi < mainCount && only && only.type === 'riglume' && !only.x && !only.y &&
+        ((only.w === 12 && only.h === 6) || (only.w === designed.cols && only.h === designed.rows))) {
+      sec.classList.add('rig-full');
+    }
     sec.dataset.id = p.id;
     pager.appendChild(sec);
   });

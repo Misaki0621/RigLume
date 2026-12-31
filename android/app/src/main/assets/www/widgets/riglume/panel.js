@@ -14,14 +14,15 @@ const numeric = Number.isFinite;
 const fmt = (v, p = 0) => numeric(v) ? v.toFixed(p) : '—';
 const percent = v => Math.min(100, Math.max(0, v));
 
-export function sampleOf(pc, disk) {
+export function sampleOf(pc, disk, zh = false) {
   const clocks = (pc?.cpuCores || []).map(c => c?.clockMhz).filter(v => numeric(v) && v > 0);
   const osClock = !clocks.length && numeric(pc?.cpuOsClockMhz) && pc.cpuOsClockMhz > 0;
   const mem = pc?.ramUsedGb, total = pc?.ramTotalGb;
   const rate = b => numeric(b) && b >= 0 ? fmt(b / 1e6, b < 10e6 ? 1 : 0) : '—';
   const gpu = pc?.gpu || pc?.gpus?.[0];
   return {
-    cpu: fmt(pc?.cpu), cpuTemp: fmt(pc?.cpuTemp), clockLabel: osClock ? 'OS CLOCK' : 'MAX CLOCK',
+    cpu: fmt(pc?.cpu), cpuTemp: fmt(pc?.cpuTemp),
+    clockLabel: osClock ? (zh ? '系统报告频率' : 'OS REPORTED') : (zh ? '最高核心频率' : 'MAX CORE'),
     clock: clocks.length ? fmt(Math.max(...clocks) / 1000, 2) : osClock ? fmt(pc.cpuOsClockMhz / 1000, 2) : '—',
     gpu: fmt(gpu?.util), gpuTemp: fmt(gpu?.temp), power: fmt(gpu?.power),
     vram: numeric(gpu?.vramUsed) && gpu.vramTotal > 0 ? fmt(gpu.vramUsed, 1) + ' / ' + fmt(gpu.vramTotal, 1) + ' GiB' : '—',
@@ -210,7 +211,7 @@ export function mountRigLume(box, io) {
       lastTime = Date.now();
       paths.forEach((path, i) => path.setAttribute('d', hist.trace(i)));
     }
-    const data = sampleOf(pc, disk);
+    const data = sampleOf(pc, disk, zh);
     for (const [name, value] of Object.entries(data)) set(name, value);
     meter.style.width = (data.ram === '—' ? 0 : data.ram) + '%';
     if (pc && live && Date.now() - lastTime <= 4500) {
