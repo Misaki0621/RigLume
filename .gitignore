@@ -65,3 +65,19 @@ acp-sessions/
 !/.wrongstack/
 !/.wrongstack/project.json
 _site/
+
+# RigLume local files
+.env
+.env.*
+*.pfx
+*.key
+adbkey*
+*.local.json
+/local/
+captures/
+pairings/
+*.etl
+*.dmp
+*.pcap*
+*.apk
+*.aab
