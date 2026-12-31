@@ -27,6 +27,12 @@ class PairingClipboardTest {
         pc: String = "Desk%20PC",
     ) = "$scheme://$host#v=$version&pc=$pc&fp=$fp&port=$port&h=$hosts" + (if (c == null) "" else "&c=$c")
 
+    @Test fun rigLumeFragmentUsesTheSameValidation() {
+        val valid = link(host = "pair/", scheme = "riglume")
+        assertEquals(fingerprint, asLink(valid).fingerprint)
+        assertTrue(PairingClipboard.accept(valid + "&c=x") is PairingClipboard.Result.NotALink)
+    }
+
     private fun asLink(text: CharSequence?): AgentLink.PairLink {
         val result = PairingClipboard.accept(text)
         assertTrue("expected a link, got $result", result is PairingClipboard.Result.Link)

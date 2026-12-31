@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PhoneBox Settings</title>
+<title>RigLume Settings</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" href="/favicon.ico">
 <script>
@@ -808,9 +808,10 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
 <body>
 <header id="hdr">
   <img src="/favicon.ico" alt="" width="28" height="28">
-  <h1>PhoneBox</h1><span class="ver" id="ver"></span>
+  <h1>RigLume</h1><span class="ver" id="ver"></span>
   <span class="pill" id="phone"><i></i><span data-i18n="s.phoneStatus">Phone…</span></span>
   <button class="btn sm upd-top" id="updTop" hidden></button>
+  <button class="btn sm" type="button" id="rigPair" data-i18n="s.wifi.pair">Pair a phone over Wi-Fi</button>
   <div class="spacer"></div>
   <label class="hdr-field"><span data-i18n="s.display.theme">Theme</span>
     <select id="themeSel" class="hdr-sel" data-i18n-title="s.display.theme" data-i18n-aria="s.display.theme" title="Theme" aria-label="Theme">
@@ -2131,6 +2132,7 @@ codex</pre>
       <div class="card" data-status="lan.enabled" data-area="system">
         <h3 data-i18n="s.wifi.title">Wi-Fi &amp; Tailscale</h3>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="lan.enabled"><span></span></label> <span data-i18n="s.wifi.enable">Let the phone connect without the USB cable</span></div>
+        <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="lan.discoverable"><span></span></label> <span>RigLume · Nearby discovery / 允许局域网发现 (UDP 48766)</span></div>
         <p class="hint" style="margin:0 0 12px" data-i18n-html="s.wifi.lead">Pair a phone by plugging it in once over USB after turning this on (and restarting), or without a cable:
           <b>Pair a phone over Wi-Fi</b> shows a QR code to scan with the phone's camera.
           The phone then talks HTTPS to this PC, trusts only this PC's certificate and has to present a secret key.
@@ -5580,20 +5582,14 @@ async function pairOverWifi() {
   const svg = (markup) => 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(markup)));
   const left = h('b', {}, '');
   const pairBox = h('div', { class: 'pair-qr' },
-    h('b', {}, t('s.wifi.step2')),
+    h('b', {}, t('s.pair.qr')),
     h('img', { src: svg(r.qr), alt: t('s.pair.qr') }),
     h('small', { class: 'hint' }, t('s.wifi.step2Hint'), h('b', {}, r.check), '. ', left));
   runModalClose(); // displaced dialog cleanup runs before replacing the modal body (#1656 review note)
   mine = ++pairAttempt; // an earlier pairing dialog's cleanup has just ended the current attempt
   $('modalBody').replaceChildren(
     h('h3', {}, t('s.pair.title', { pc: r.pc })),
-    h('p', { class: 'hint', style: 'margin:0' }, t('s.wifi.noCableHint')),
-    h('div', { class: 'pair-qrs' },
-      h('div', { class: 'pair-qr' },
-        h('b', {}, t('s.wifi.step1')),
-        h('img', { src: svg(r.appQr), alt: t('s.pair.downloadQr') }),
-        h('small', { class: 'hint' }, t('s.wifi.step1Hint'))),
-      pairBox),
+    h('div', { class: 'pair-qrs', style: 'justify-content:center' }, pairBox),
     h('p', { class: 'hint', style: 'margin:0' }, r.hosts.length
       ? t('s.pair.hosts', { hosts: r.hosts.join(', '), port: r.port })
       : t('s.pair.noHosts')),
@@ -13071,6 +13067,7 @@ $('customFontFile').onchange = (e) => {
 refreshCustomFont();
 $('modalClose').onclick = closeModal;
 $('lanPair').onclick = pairOverWifi;
+$('rigPair').onclick = pairOverWifi;
 $('browserAdd').onclick = addBrowser;
 loadBrowsers();
 loadPlugins(false); // the page reads the catalog itself while it loads

@@ -2,7 +2,7 @@
 
 把闲置安卓手机横放在键盘旁，实时看电脑的负载、频率、温度和磁盘读写。RigLume 是基于 [PhoneBox](https://github.com/ersinkoc/phonebox) 的衍生项目，复用其桌面代理、安卓客户端、局域网配对、USB 数据线连接和多主机切换。
 
-**开发预览**　目前已加入横屏性能模板和可切换主题。自动发现未配对电脑、登录前启动和独立采集探针仍在计划中。没有 RigLume 正式安装包。上游安装脚本和更新链接仍指向原版 PhoneBox。
+**开发预览**　新安装默认显示 RigLume 性能页，开启局域网 HTTPS 和自动发现。手机会查找同一私有网段的电脑，无需输入 IP。首次连接需授权，之后只有一台已验证的电脑在线时自动连接，有多台时可选择。
 
 ![RigLume 横屏设计示意，模拟数据](docs/dashboard.png)
 
@@ -11,16 +11,16 @@
 ## 预览和使用
 
 - **离线看效果**　使用 Node.js 运行 `node tools/riglume-preview.mjs RigLume.html`，打开生成的文件。点右上角切换主题，点主机名切换三台模拟电脑。示例数据不读取本机硬件。
-- **在衍生版中使用**　从本仓库源码构建配套的桌面代理与安卓客户端。在桌面设置的 Pages 中新建页面，选择 **RigLume** 模板，保存。默认读取系统卷，可在组件的 Drive 选项指定其他卷。已有用户的首页和布局保持不变。
-- **连接**　局域网沿用 PhoneBox 的 Wi-Fi 开关、二维码和核对码，日常使用不依赖无线调试。连接 USB 数据线需要 ADB 和调试授权。点主机名切换已配对电脑，USB 模式跟随有线连接。
+- **启动**　从本仓库[构建两端](PLAN.md#07维护和回归)。Windows 运行 `PhoneBoxAgent.exe`，右击托盘图标打开设置，可选登录时启动。手机安装独立应用 `app.riglume.panel`。旧配置保留原布局，可在 Pages 中添加 RigLume 模板，在 Drive 选项指定卷。
+- **连接**　手机打开后自动查找附近电脑。首次在电脑设置顶部点 Wi-Fi 配对，用手机相机扫描二维码并核对指纹，也可在应用里粘贴一次性链接。日常局域网连接无需无线调试。在已授权的 USB 数据线上可通过 ADB 连接。点主机名切换已配对电脑，USB 连接期间跟随当前电脑。
 - **主题**　弥散玻璃有深、浅、自选色三种外观，另有 Y2K、新拟物、新野兽派和极简。主题保存在当前显示设备上，仅作用于 RigLume 面板。原版全局主题仍然可用。
-- **读数**　频率取当前能读到的最高核心时钟。Windows 下部分温度和频率依赖已有传感器来源，详见[上游指南](docs/GUIDE.md#cpu-temperature-and-power)。缺失值显示 `—`，断流时面板变暗。磁盘读写按所选卷统计。
+- **读数**　`MAX CLOCK` 取可读核心中的最高时钟。缺少核心传感器时，Windows 可提供 `OS CLOCK`。温度依赖[可用的传感器](docs/GUIDE.md#cpu-temperature-and-power)。缺失显示 `—`，断流时面板变暗。磁盘读写按所选卷统计，默认系统卷。
 
 ## English
 
-**RigLume turns a spare Android phone into a landscape PC dashboard.** This downstream project builds on [PhoneBox](https://github.com/ersinkoc/phonebox). Its new panel combines CPU and GPU activity, clocks, temperatures, RAM and drive I/O. Use LAN pairing or USB debugging, switch paired computers and choose a display style on the phone.
+**RigLume turns a spare Android phone into a landscape PC dashboard.** This downstream project builds on [PhoneBox](https://github.com/ersinkoc/phonebox). Its new panel combines CPU and GPU activity, clocks, temperatures, RAM and drive I/O. The phone can discover the agent on the same private LAN, pair once with a QR code, reconnect automatically to one paired PC, switch among several paired computers, and use USB debugging as a cable path.
 
-**Development preview.** Build both ends from this repository to use the RigLume template. For a standalone mock with simulated data, run `node tools/riglume-preview.mjs RigLume.html`. The upstream installers still install PhoneBox. Discovery of new LAN hosts, pre-login monitoring and native sensor fallbacks are planned. There is no packaged RigLume release yet.
+**Development preview.** Build the Windows agent and Android app from this repository. Run `PhoneBoxAgent.exe`, open Settings from the tray, and use the Wi-Fi pairing button to authorize your phone. Starting at sign-in is optional. Fresh configurations open the RigLume template. For a standalone mock with simulated data, run `node tools/riglume-preview.mjs RigLume.html`. The upstream installers still install PhoneBox. There is no official RigLume release yet.
 
 The catalog includes **173 widgets** and **37 templates**. The original [PhoneBox README](README.phonebox.md), [MIT license](LICENSE) and attribution are preserved. Public history starts from a reviewed source snapshot. See [privacy checks](docs/privacy.md). Based on [a2554be5](https://github.com/ersinkoc/phonebox/tree/a2554be569b3b99fdf08d164fe8237e680525819) by Ersin KOÇ and contributors. Upstream release and CI workflows are inactive and archived under `.github/phonebox-workflows`.
 

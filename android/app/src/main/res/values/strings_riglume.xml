@@ -1,0 +1,10 @@
+<resources>
+    <string name="rl_title">Nearby PCs</string>
+    <string name="rl_search">Looking on Wi-Fi…</string>
+    <string name="rl_hint">First time? Scan the pairing QR code in PC settings and compare the two codes.</string>
+    <string name="rl_empty">No PC found. Check the same LAN and discovery settings, or scan the pairing QR code on the PC.</string>
+    <string name="rl_pair">Pair</string>
+    <string name="rl_refresh">Refresh</string>
+    <string name="rl_demo">Offline demo</string>
+    <string name="rl_failed">Certificate did not match or the PC is offline.</string>
+</resources>

@@ -16,11 +16,13 @@ const percent = v => Math.min(100, Math.max(0, v));
 
 export function sampleOf(pc, disk) {
   const clocks = (pc?.cpuCores || []).map(c => c?.clockMhz).filter(v => numeric(v) && v > 0);
+  const osClock = !clocks.length && numeric(pc?.cpuOsClockMhz) && pc.cpuOsClockMhz > 0;
   const mem = pc?.ramUsedGb, total = pc?.ramTotalGb;
   const rate = b => numeric(b) && b >= 0 ? fmt(b / 1e6, b < 10e6 ? 1 : 0) : '—';
   const gpu = pc?.gpu || pc?.gpus?.[0];
   return {
-    cpu: fmt(pc?.cpu), cpuTemp: fmt(pc?.cpuTemp), clock: clocks.length ? fmt(Math.max(...clocks) / 1000, 2) : '—',
+    cpu: fmt(pc?.cpu), cpuTemp: fmt(pc?.cpuTemp), clockLabel: osClock ? 'OS CLOCK' : 'MAX CLOCK',
+    clock: clocks.length ? fmt(Math.max(...clocks) / 1000, 2) : osClock ? fmt(pc.cpuOsClockMhz / 1000, 2) : '—',
     gpu: fmt(gpu?.util), gpuTemp: fmt(gpu?.temp), power: fmt(gpu?.power),
     vram: numeric(gpu?.vramUsed) && gpu.vramTotal > 0 ? fmt(gpu.vramUsed, 1) + ' / ' + fmt(gpu.vramTotal, 1) + ' GiB' : '—',
     ram: numeric(mem) && total > 0 ? fmt(percent(mem / total * 100)) : '—',
@@ -73,7 +75,7 @@ export function mountRigLume(box, io) {
   let tint = validColor(saved.tint) ? saved.tint : '#9967ed';
   const hero = (id, label, metric, unit) => `
     <section class="rl-card rl-${id}">
-      <div class="rl-label"><i></i>${id.toUpperCase()}<small>${id === 'cpu' ? 'MAX CLOCK' : 'VRAM <span data-k="vram"></span>'}</small></div>
+      <div class="rl-label"><i></i>${id.toUpperCase()}<small>${id === 'cpu' ? '<span data-k="clockLabel"></span>' : 'VRAM <span data-k="vram"></span>'}</small></div>
       <div class="rl-line"><div class="rl-load"><strong data-k="${id}"></strong><em>%</em></div>
         <div class="rl-values"><span><b data-k="${metric}"></b> ${unit}</span><span><b data-k="${id}Temp"></b> °C</span></div>
       </div>
@@ -152,6 +154,7 @@ export function mountRigLume(box, io) {
           if (!pc.active && !io.cable()) io.selectHost(pc);
         });
       }
+      if (io.nearby && !io.cable()) button(tr('查找附近电脑', 'Find nearby PCs'), () => { close(); io.nearby(); });
     } else {
       for (const [id, cn, en, color] of palettes) {
         const b = button(zh ? cn : en, () => { choose(id); close(); });

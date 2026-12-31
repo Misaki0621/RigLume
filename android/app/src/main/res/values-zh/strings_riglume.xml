@@ -1,0 +1,10 @@
+<resources>
+    <string name="rl_title">附近的电脑</string>
+    <string name="rl_search">正在 Wi-Fi 内查找…</string>
+    <string name="rl_hint">首次连接，用相机扫描电脑设置里的配对二维码，核对两端的识别码。</string>
+    <string name="rl_empty">暂未发现电脑。请确认同一局域网、电脑端已开启发现，或直接扫描配对二维码。</string>
+    <string name="rl_pair">配对</string>
+    <string name="rl_refresh">刷新</string>
+    <string name="rl_demo">离线演示</string>
+    <string name="rl_failed">证书不匹配，或电脑已离线。</string>
+</resources>

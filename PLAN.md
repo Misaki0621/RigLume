@@ -10,17 +10,17 @@
 | --- | --- | --- |
 | 真实监控 | 已新增 RigLume 模板，接入现有代理的状态流。能呈现 CPU、GPU、RAM 和单卷读写，温度与时钟依赖数据源 | 手机看真实快照 30 分钟，分别比对空闲和高负载。报告可用、不可用和权限受限的字段 |
 | 极简横屏 | 新增五类风格共七种外观，顶部打开选择器，可保存自选色。原版 15 个全局主题保留 | 20∶9 和 16∶9 真机检查，主机名过长、数值 100%、四位数读写时不遮挡 |
-| 局域网与多主机 | 已复用上游扫码配对、已配对主机列表和切换。普通 LAN 无需 ADB | 补充未配对主机的自动发现。用两台电脑验证同名、地址变化、离线恢复和首次授权 |
+| 局域网与多主机 | 前台短时广播发现同一私有网段的 RigLume 代理，已配对电脑自动连接，多个主机可选择。首次连接仍用二维码和指纹核对 | 用两台电脑验证同名、地址变化、离线恢复和首次授权 |
 | USB 数据线 | 上游已有 ADB 反向转发和断线恢复路径。无线 ADB 测试仅验证转发原理 | 关闭所有无线链路后验证有线 USB。连接中优先当前 USB 电脑，拔线后只允许回到同一已配对主机 |
 | 电脑自启 | 上游有用户登录启动选项。配置和配对界面依赖用户会话 | 先测登录启动。另做可选的登录前只读服务，验证用户未登录时已配对手机可看基础数据 |
 | 开销 | 沿用上游按页面及近期读取情况激活采集的机制。新增面板不另开网络轮询 | 分别测无手机、单手机、多手机。未实测前不宣称达到资源预算 |
 
-**验证边界**　当前完成源码改动、Windows 编译、组件与代理定向测试、离线预览。尚未发布安装包，尚未将本分支安装到手机。下列目标界面、发现机制、驱动增强和预算是下一阶段任务。
+**验证边界**　已完成 Windows x64 构建和独立 Android 调试包安装。单台电脑实测通过局域网发现、经已授权 ADB 临时配对、移除转发并重启两端后的纯 LAN 自动重连。已看到 CPU、Windows 报告频率、显卡、内存和卷读写数据。测试后移除临时配对。扫码、两台真机、物理 USB、开机自启和长时性能预算仍待实测。
 
 ## 02　从开机到亮屏
 
 1. **首次设置**　电脑端取一个简短别名，选择允许的网络和启动模式。手机横屏打开，区分“附近”“已配对”“离线”。首次连接沿用二维码和核对码。发现不会自动授予权限。
-2. **日常使用**　只有一台已配对主机可用时直连，多台时上次使用的排第一。点顶部主机名切换。不同电脑的曲线、盘符和缓存分开，电脑离线时不悄悄跳去另一台。
+2. **日常使用**　只有一台已验证的电脑在线时直连，多台时优先显示上次使用的电脑。点顶部主机名切换。电脑更换地址时，先核验证书再更新已配对记录。
 3. **插线**　使用支持传输的 USB 数据线，明确提示调试授权。系统授权、线缆问题和数据源错误分开提示。无路由器、Wi-Fi 和移动数据时也应能用。详见[连接方案](docs/link.md)。
 4. **断线与退出**　约 5 秒无新样本时标记离线，冻结并淡化最后读数。主机重启或切换后重新累计曲线。利用 PhoneBox 现有待机、常亮、像素位移与屏幕防残影设置，离开面板后停止绘制和不必要的订阅。
 
@@ -42,27 +42,27 @@
 - 核心负载固定 0–100% 坐标。数字优先，主屏使用短标签。补做点击 CPU 查看每核明细、点 GPU 切换显卡、点磁盘切卷。触摸热区目标至少 48 dp，紧凑模式先隐藏装饰与刻度。
 - 预览改动可执行 `node tools/riglume-preview.mjs RigLume.html`。生成的单文件只使用合成数据，和正式组件共用 [panel.js](android/app/src/main/assets/www/widgets/riglume/panel.js) 与 [widget.css](android/app/src/main/assets/www/widgets/riglume/widget.css)。
 
-![多台电脑与双链路去重目标稿，未配对发现尚待实现](docs/hosts.png)
+![多台电脑与双链路去重目标稿，模拟数据](docs/hosts.png)
 
 ## 03　如何在 PhoneBox 上改
 
 | 位置 | 已复用或新增 | 后续改动 |
 | --- | --- | --- |
 | [桌面代理](agent/PhoneBox.Agent/) | .NET 10、既有配置、设备配对、状态快照和内嵌面板资源 | Windows x64 优先。保留 Linux 与 macOS 编译。对 Win10 22H2 单列兼容性测试 |
-| [安卓端](android/app/src/main/java/net/oxog/phonebox/deskpanel/) | Kotlin、WebView、AgentLink、AgentStream 和已配对主机切换 | NSD 发现、选择器与断线路径提示。普通连接继续使用上游认证 |
+| [安卓端](android/app/src/main/java/net/oxog/phonebox/deskpanel/) | Kotlin、WebView、AgentLink、AgentStream、前台广播发现和已配对主机选择 | 补测不同厂商系统下的断线恢复和旧设备兼容性 |
 | [新面板](android/app/src/main/assets/www/widgets/riglume/) | 原生组件注册接口，读取 state，SVG 负载曲线、设备本地主题 | 复用上游详情视图，补设备选择、横屏边界与无障碍验证 |
 | [采集层](agent/PhoneBox.Agent/SystemMonitor.cs) | 已把 RigLume 纳入显卡、温度、磁盘吞吐和选定卷盘温的需求判断 | 验证现有来源覆盖率，新增可关闭的原生读取与增强来源；不启动整套工具箱 |
-| [链路](docs/link.md) | SSE 推送和状态轮询兜底、ADB 反向转发 | 可信网络可选发布 DNS-SD 服务。Android 只在选择页或短时重连窗口发现主机 |
+| [链路](docs/link.md) | SSE 推送和状态轮询兜底、ADB 反向转发、UDP 48766 短时发现 | 继续做两台真实电脑的地址变化和防火墙兼容性验收 |
 | 后台运行 | 保留原代理和现有用户会话 | 登录前服务只负责本机硬件和已配对设备的只读内容。桌面控制、配对 UI 和 USB 调试留在用户会话，防止双重采样和端口冲突 |
 
-**保留上游能力**　基础版本包含 172 个组件、36 套模板。新增 RigLume 后为 173 / 37。保留多页面拖放、实时编辑预览、媒体、时钟、控制台、AI 会话、智能家居、自动化、浏览器面板与多手机布局。性能模板本身只展示读数、切换主机及外观。其余功能的启用情况和访问范围仍受上游配置影响。后续增加只加载性能页的配置，单独测试禁用其他来源带来的开销变化。
+**保留上游能力**　原有 172 个组件、36 套模板。新增 RigLume 后为 173 / 37。保留多页面拖放、实时编辑预览、媒体、时钟、控制台、AI 会话、智能家居、自动化、浏览器面板与多手机布局。新配置默认只加载性能页，展示读数、切换主机及外观。其余功能的启用情况和访问范围仍受配置影响。
 
 ## 04　数据口径与采集策略
 
 | 指标 | 目标周期 | 要求 |
 | --- | --- | --- |
 | CPU 占用 | 1 秒 | 总忙碌时间占比，首帧预热。多处理器组单独验证，保留每核来源 |
-| CPU 频点 | 1 秒 | 当前面板显示可读核心中的最高时钟。系统报告频率、平均频率、有效频率必须分开，不混作峰值 |
+| CPU 频点 | 1 秒 | 读取当前可用的最高核心时钟，缺失时单独标记 Windows 报告值 `OS CLOCK`。不混作有效频率或实测峰值 |
 | CPU 温度 | 2 秒 | 使用可识别的 Package 或 Tctl/Tdie，记录来源。传感器缺失显示 `—`，禁止用 ACPI 温区冒充 |
 | 内存 | 1 秒 | 已用 / 总量、百分比都取物理内存。额外提交量、交换空间放详情 |
 | 显卡 | 1–2 秒 | 负载、显存、温度、功耗，保留多适配器支持。避免唤醒闲置独显 |
@@ -96,7 +96,7 @@
 | 3 台手机，基础模式 | ≤ 0.8% | ≤ 110 MiB | 采集频次与一台时相同，慢客户端不拖住其他客户端 |
 
 - 发布构建，先预热 2 分钟，每种场景持续 10 分钟并重复 3 次。记录 CPU 均值与 P95、私有工作集峰值、每秒字节和丢帧，附空载基线。参照工具仅在校准时开启。
-- 在同网段、允许组播的环境冷启动 20 次，发现时间 P95 ≤ 5 秒。已有信任且地址可达时首个有效快照 P95 ≤ 2 秒。物理链路恢复并可用后，重连 P95 ≤ 10 秒。
+- 在同网段、允许广播的环境冷启动 20 次，发现时间 P95 ≤ 5 秒。已有信任且地址可达时首个有效快照 P95 ≤ 2 秒。物理链路恢复并可用后，重连 P95 ≤ 10 秒。
 - 稳定负载对齐 60 秒的采样窗口，CPU 忙碌率与同口径计数器差值目标 ≤ 5 个百分点，物理内存差值 ≤ 2%，同一温度源差值 ≤ 3 °C。磁盘比较 60 秒累计字节，允许 10% 偏差。频率按同一时钟定义对比。
 - 手机测连续 8 小时、前后台切换 20 次、拔插 USB 10 次。观察温升、充电状态、图表卡顿和内存走势。末小时与第二小时对比，稳定场景私有工作集增长目标 < 10 MiB，无持续增长或崩溃。
 
@@ -107,4 +107,4 @@
 - `node --test tests/riglume.test.mjs` 验证数值口径、缺帧、重启和历史界限。
 - `python tools/check-release.py` 核对模板、资源注册、全局主题和语言元数据。
 - `dotnet test agent/PhoneBox.Agent.Tests/PhoneBox.Agent.Tests.csproj -c Release -f net10.0 --filter "FullyQualifiedName~DiskTempsTests|FullyQualifiedName~DiskRatesTests|FullyQualifiedName~NvidiaDemandTests|FullyQualifiedName~CpuCoreLoadTests|FullyQualifiedName~CatalogTests|FullyQualifiedName~AdbReverseTests|FullyQualifiedName~CpuTempTests"` 覆盖本次改动相关的代理行为。
-- Windows 使用 `dotnet build agent/PhoneBox.Agent/PhoneBox.Agent.csproj -c Release -f net10.0-windows10.0.19041.0`。Android 使用项目 Gradle Wrapper 与 SDK 36，打包前先完成 M1 的身份隔离。
+- Windows x64 使用 `dotnet publish agent/PhoneBox.Agent/PhoneBox.Agent.csproj -c Release -f net10.0-windows10.0.19041.0 -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:DebugType=None`。Android 需要 SDK 36。在 `android` 目录运行 `./gradlew :app:assemblePlayDebug :app:testPlayDebugUnitTest`，生成 `app/build/outputs/apk/play/debug/app-play-debug.apk`。

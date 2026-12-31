@@ -964,6 +964,22 @@ class AgentLink(private val context: Context, private val onConnectedRouteChange
         background.shutdownNow()
     }
 
+    internal fun nearby(visible: () -> Boolean) = RigNearby.discover(context, visible)
+
+    internal fun pairedHint(hint: RigNearby.Hint) = pcs.singleOrNull { it.id.startsWith(hint.shortId) }
+
+    /** A short ID on a datagram is never a credential. Do not save the host until its full certificate matches. */
+    internal fun verifyNearby(hint: RigNearby.Hint, id: String): Boolean {
+        val pc = pairedHint(hint)?.takeIf { it.id == id } ?: return false
+        if (!answersAs(hint.host, pc.port, pinnedFactory(id), hint.network)) return false
+        synchronized(pcsLock) {
+            if (!stillPaired(id)) return false
+            prefs.edit().putString(foundKey(id), hint.host).apply()
+        }
+        preferredHosts.forget(id)
+        return true
+    }
+
     fun pairedPc(): String? = activePc()?.name
 
     /** Why a pairing failed, so the shell can say it in the phone's language instead of English inside a dialog. */
@@ -1027,6 +1043,7 @@ class AgentLink(private val context: Context, private val onConnectedRouteChange
             fun parse(uri: Uri?): PairLink? {
                 if (uri == null) return null
                 val raw = when {
+                    uri.scheme == "riglume" && uri.host == "pair" -> uri.encodedFragment
                     uri.scheme == "https" && uri.host == "ersinkoc.github.io" && uri.path?.startsWith("/phonebox/pair") == true -> uri.encodedFragment
                     uri.scheme == "phonebox" && uri.host == "pair" -> uri.encodedQuery
                     else -> null

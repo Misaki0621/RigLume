@@ -162,7 +162,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
         var nextCheck = DateTime.MinValue;
         while (!ct.IsCancellationRequested)
         {
-            if (DateTime.UtcNow >= nextCheck)
+            if (cfg.Get().Updates.Auto && DateTime.UtcNow >= nextCheck)
             {
                 await CheckAsync(ct);
                 // a failed check (GitHub answering 504 now and then) is retried soon instead of in 6 hours
@@ -171,7 +171,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
             // an automatic agent update goes first: an APK download holds the same gate for minutes and must not
             // hold up the agent's own update when no phone is waiting on it (#1274)
             if (cfg.Get().Updates.Auto) await ApplyAsync(ct, automatic: true);
-            if (AnyAppUpdate) await PrefetchPhoneApkAsync(ct);
+            if (cfg.Get().Updates.Auto && AnyAppUpdate) await PrefetchPhoneApkAsync(ct);
             await Task.Delay(TimeSpan.FromMinutes(1), ct);
         }
     }
@@ -1180,7 +1180,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
     /// <summary>"dumpsys package" for the app; empty when the phone does not answer (the install then goes ahead).</summary>
     private static async Task<string> InstalledDumpAsync(string adbExe, string serial, CancellationToken ct)
     {
-        try { return await Run(adbExe, ["-s", serial, "shell", "dumpsys", "package", "net.oxog.phonebox.deskpanel"], ct, TimeSpan.FromSeconds(20)); }
+        try { return await Run(adbExe, ["-s", serial, "shell", "dumpsys", "package", "app.riglume.panel"], ct, TimeSpan.FromSeconds(20)); }
         catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested) { return ""; }
     }
 

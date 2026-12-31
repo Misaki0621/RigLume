@@ -274,6 +274,10 @@ builder.Services.AddHostedService<Tray>();
 builder.Services.AddSingleton(sp => new HostFailure(() => sp.GetServices<IHostedService>(), sp.GetRequiredService<ILogger<HostFailure>>()));
 builder.Services.AddHostedService(sp => sp.GetRequiredService<HostFailure>());
 
+if (lanCert != null && lanCfg.Discoverable)
+    builder.Services.AddHostedService(sp => new RigDiscovery(Lan.Fingerprint(lanCert),
+        () => configStore.Get().Lan is { Enabled: true, Discoverable: true }, sp.GetRequiredService<ILogger<RigDiscovery>>()));
+
 var app = builder.Build();
 StateParts.Log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("PhoneBox.Agent.StateParts");
 DdcGuard.Log = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("PhoneBox.Agent.DdcGuard");
@@ -564,7 +568,6 @@ app.MapPost("/api/pair/start", (ConfigStore cfg, PairingCodes codes) =>
     var hosts = Lan.Addresses(lan.ExtraHosts);
     var fingerprint = Lan.Fingerprint(lanCert);
     var link = PairingCodes.Link(Environment.MachineName, fingerprint, lanCfg.Port, hosts, code);
-    var apk = $"https://github.com/ersinkoc/phonebox/releases/download/v{AppPaths.Version}/PhoneBox-{AppPaths.Version}.apk";
     return Results.Json(new
     {
         enabled = true,
@@ -577,8 +580,6 @@ app.MapPost("/api/pair/start", (ConfigStore cfg, PairingCodes codes) =>
         check = PairingCodes.Check(fingerprint),
         link,
         qr = PairingCodes.Svg(link),
-        app = apk,
-        appQr = PairingCodes.Svg(apk),
     });
 });
 app.MapPost("/api/pair/cancel", (long attempt, PairingCodes codes) => { codes.Cancel(attempt); return Results.Ok(); });
@@ -641,7 +642,8 @@ app.MapGet("/api/lan", (ConfigStore cfg) => Results.Json(new
     // with a port that could not be opened, only a new port (or turning Wi-Fi on again later) needs a restart
     restartNeeded = lanPortProblem is not null
         ? cfg.Get().Lan.Enabled && cfg.Get().Lan.Port != lanCfg.Port
-        : cfg.Get().Lan.Enabled != (lanCert is not null) || (lanCert is not null && cfg.Get().Lan.Port != lanCfg.Port),
+        : cfg.Get().Lan.Enabled != (lanCert is not null) ||
+          (lanCert is not null && (cfg.Get().Lan.Port != lanCfg.Port || cfg.Get().Lan.Discoverable != lanCfg.Discoverable)),
     portProblem = lanPortProblem,
     hosts = Lan.Addresses(cfg.Get().Lan.ExtraHosts),
     fingerprint = lanCert is null ? null : Lan.Fingerprint(lanCert),

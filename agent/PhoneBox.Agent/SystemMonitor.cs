@@ -41,7 +41,8 @@ public sealed record PcSnapshot(double? Cpu, double? CpuTemp, string CpuName, do
     double? CpuCoreVoltage = null, double? CpuCoresPower = null, double? SwapUsedGb = null, double? SwapTotalGb = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PcBatteryReading? Battery = null,
     // the LibreHardwareMonitor sensors a widget names (#1345), and no others
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<LhmSensorReading>? Sensors = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<LhmSensorReading>? Sensors = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] double? CpuOsClockMhz = null);
 
 /// <summary>Samples CPU, RAM, network, disk and GPU metrics once a second.</summary>
 public sealed partial class SystemMonitor(ILogger<SystemMonitor> log, ConfigStore? config = null) : BackgroundService
@@ -165,7 +166,8 @@ public sealed partial class SystemMonitor(ILogger<SystemMonitor> log, ConfigStor
                 SwapUsedGb: SwapGb(swapUsed, swapTotal).Used,
                 SwapTotalGb: SwapGb(swapUsed, swapTotal).Total,
                 Battery: PcBatteryIfShown(),
-                Sensors: PanelReading ? _lhmSensors : null));
+                Sensors: PanelReading ? _lhmSensors : null,
+                CpuOsClockMhz: WindowsPanelClock(cores)));
         }
     }
 

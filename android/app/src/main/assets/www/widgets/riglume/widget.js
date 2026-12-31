@@ -1,4 +1,4 @@
-import { D, LOCALE, diskOf, online, pairedPcs, store, switchPc, transport } from '../../main.js';
+import { D, bridge, LOCALE, diskOf, online, pairedPcs, store, switchPc, transport } from '../../main.js';
 import { W } from '../../registry.js';
 import { mountRigLume } from './panel.js';
 
@@ -8,7 +8,7 @@ W.riglume = {
   create(box, { o }) {
     const panel = mountRigLume(box, {
       locale: LOCALE, store, hosts: pairedPcs, selectHost: switchPc,
-      cable: () => transport() === 'usb',
+      cable: () => transport() === 'usb', nearby: bridge?.rigNearby,
     });
     function update() {
       const state = D.state;

@@ -696,6 +696,7 @@ class MainActivity : Activity(), SensorEventListener {
         // often, up to every 30 s (#1035): each attempt costs a connection, and the panel's own poll still notices the computer coming back
         stream = AgentStream(link, retryMaxMs = PANEL_STREAM_RETRY_MAX_MS, quickRetries = PANEL_STREAM_QUICK_RETRIES) { event, data ->
             markHostAnswer()   // a beat on the live stream is proof of life too
+            if (link.route == AgentLink.Route.USB && nearbyDialog != null) runOnUiThread { nearbyDialog?.dismiss() }
             val js = "window.onAgentStream && window.onAgentStream(${JSONObject.quote(event)}, ${JSONObject.quote(data)})"
             runOnUiThread { if (!destroyed) web.evaluateJavascript(js, null) }
         }
@@ -708,7 +709,9 @@ class MainActivity : Activity(), SensorEventListener {
         if (panelPreferences.getBoolean(STORAGE_MOVED, false)) loadPanel() else moveStorage()
         hideSystemUi()
         if (savedInstanceState == null) standbyNoteAgentWake(intent)   // not again after a configuration change
+        val fromQr = intent?.data != null
         handlePairingLink(intent)
+        if (!fromQr && savedInstanceState == null) web.postDelayed({ scanAtLaunch() }, 800)
     }
 
     /** Builds the panel's WebView: its settings, the asset loader/proxy client, and the recovery from a dead renderer. */
@@ -920,6 +923,8 @@ class MainActivity : Activity(), SensorEventListener {
     /** A pairing link from the computer's QR code (Settings › Wi-Fi › Pair a phone over Wi-Fi): ask, then pair. */
     private fun handlePairingLink(intent: Intent?) {
         val pairing = AgentLink.PairLink.parse(intent?.data) ?: return
+        scanGeneration++
+        nearbyDialog?.dismiss()
         intent?.data = null // not again after a configuration change
         confirmPairing(pairing)
     }
@@ -941,6 +946,134 @@ class MainActivity : Activity(), SensorEventListener {
                 .setMessage(context.getString(if (result is PairingClipboard.Result.Empty) R.string.pair_paste_empty else R.string.pair_paste_invalid))
                 .setPositiveButton(context.getString(R.string.ok), null).setOnDismissListener { hideSystemUi() }.show().pairingButtons(context)
         }
+    }
+
+    @Volatile private var nearbyDialog: AlertDialog? = null
+    private var demoDialog: android.app.Dialog? = null
+    @Volatile private var scanGeneration = 0
+
+    /** The regular stream tries the previously paired PC in parallel. Only a verified peer can
+     * replace it, and a tap or a USB connection while searching always wins. */
+    private fun scanAtLaunch() {
+        if (!resumed || destroyed || nearbyDialog != null || demoDialog != null || link.route == AgentLink.Route.USB) return
+        val before = link.activePc()?.id ?: return showNearby()
+        val generation = ++scanGeneration
+        fun current() = generation == scanGeneration && resumed && !destroyed &&
+            link.route != AgentLink.Route.USB && link.activePc()?.id == before
+        Thread({
+            val hits = link.nearby(::current)
+            val verified = linkedSetOf<String>()
+            for (hint in hits.take(12)) {
+                if (!current()) return@Thread
+                val id = link.pairedHint(hint)?.id ?: continue
+                if (id !in verified && runCatching { link.verifyNearby(hint, id) }.getOrDefault(false)) verified.add(id)
+            }
+            runOnUiThread {
+                if (!current()) return@runOnUiThread
+                val connected = before.takeIf { link.route == AgentLink.Route.WIFI }
+                val target = RigNearby.automaticTarget(verified.toList(), connected)
+                when {
+                    target != null && target != connected -> Bridge().selectPc(bridgeKey, target)
+                    target == null && hits.isNotEmpty() -> showNearby(hits)
+                }
+            }
+        }, "riglume-launch").start()
+    }
+
+    /** A self-contained, synthetic sample. No Android bridge, remote assets, or access to the real panel's storage. */
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun showRigDemo() {
+        val demo = WebView(this)
+        demo.settings.javaScriptEnabled = true
+        demo.settings.blockNetworkLoads = true
+        demo.settings.allowFileAccess = false
+        demo.settings.allowContentAccess = false
+        fun asset(name: String) = assets.open("www/widgets/riglume/$name").bufferedReader().use { it.readText() }
+        @Suppress("DEPRECATION")
+        val lang = pairingContext().resources.configuration.locale.language
+        val html = """<!doctype html><html lang="$lang"><meta name="viewport" content="width=device-width,initial-scale=1">
+            <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+            <style>*{box-sizing:border-box}html,body,#stage{margin:0;height:100%;background:#070b12;color:#c8d0dc;font-family:system-ui,sans-serif}
+            ${asset("widget.css")}</style><main id="stage"></main><script>
+            ${asset("panel.js").replace("export function ", "function ")}
+            ${asset("demo.js")}</script></html>"""
+        val dialog = android.app.Dialog(this, android.R.style.Theme_Material_NoActionBar_Fullscreen)
+        demoDialog = dialog
+        dialog.setContentView(demo)
+        dialog.setOnDismissListener {
+            demoDialog = null
+            demo.destroy()
+            if (resumed && !destroyed) { hideSystemUi(); showNearby() }
+        }
+        dialog.show()
+        demo.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+    }
+
+    private fun showNearby(initial: List<RigNearby.Hint>? = null) {
+        if (isFinishing || isDestroyed || nearbyDialog != null || demoDialog != null) return
+        val generation = ++scanGeneration
+        val ctx = pairingContext()
+        val space = (18 * resources.displayMetrics.density).toInt()
+        val rows = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(space, space / 2, space, 0)
+        }
+        val status = TextView(this).apply { text = ctx.getString(R.string.rl_search) }
+        rows.addView(status)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("RigLume  ·  " + ctx.getString(R.string.rl_title))
+            .setView(android.widget.ScrollView(this).apply { addView(rows) })
+            .setPositiveButton(ctx.getString(R.string.rl_refresh), null)
+            .setNegativeButton(ctx.getString(R.string.rl_demo)) { _, _ -> showRigDemo() }
+            .setNeutralButton(ctx.getString(R.string.pair_paste)) { _, _ -> pastePairingLink() }
+            .setOnDismissListener { if (nearbyDialog === it) nearbyDialog = null; hideSystemUi() }
+            .show().pairingButtons(ctx)
+        nearbyDialog = dialog
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.isAllCaps = false
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            nearbyDialog = null
+            dialog.dismiss()
+            showNearby()
+        }
+        fun visible() = resumed && !destroyed && generation == scanGeneration && nearbyDialog === dialog && link.route != AgentLink.Route.USB
+        Thread({
+            val hits = initial ?: link.nearby(::visible)
+            runOnUiThread {
+                if (!visible()) return@runOnUiThread
+                status.text = ctx.getString(if (hits.isEmpty()) R.string.rl_empty else R.string.rl_hint)
+                status.visibility = if (hits.isNotEmpty() && hits.all { link.pairedHint(it) != null }) View.GONE else View.VISIBLE
+                for (hint in hits.sortedByDescending { link.pairedHint(it)?.id == link.activePc()?.id && link.activePc() != null }) {
+                    val pc = link.pairedHint(hint)
+                    val check = hint.shortId.take(8).uppercase().chunked(4).joinToString(" ")
+                    rows.addView(android.widget.Button(this).apply {
+                        isAllCaps = false
+                        text = (pc?.name ?: ctx.getString(R.string.rl_pair)) + "   ·   " + check
+                        setOnClickListener {
+                            if (pc == null) {
+                                dialog.dismiss()
+                                AlertDialog.Builder(this@MainActivity).setTitle("RigLume  ·  $check")
+                                    .setMessage(ctx.getString(R.string.rl_hint))
+                                    .setPositiveButton(ctx.getString(R.string.pair_paste)) { _, _ -> pastePairingLink() }
+                                    .setNegativeButton(ctx.getString(R.string.pair_negative), null).show()
+                                return@setOnClickListener
+                            }
+                            isEnabled = false
+                            Thread({
+                                val ok = runCatching { link.verifyNearby(hint, pc.id) }.getOrDefault(false)
+                                runOnUiThread done@{
+                                    if (!visible()) return@done
+                                    isEnabled = true
+                                    if (ok) {
+                                        dialog.dismiss()
+                                        Bridge().selectPc(bridgeKey, pc.id)
+                                    } else status.text = ctx.getString(R.string.rl_failed)
+                                }
+                            }, "riglume-check").start()
+                        }
+                    }, rows.childCount - 1)
+                }
+            }
+        }, "riglume-nearby").start()
     }
 
     /** Asks before pairing: the computer, its addresses and the check code the computer shows, from a QR code or a pasted link. */
@@ -972,11 +1105,7 @@ class MainActivity : Activity(), SensorEventListener {
         val context = pairingContext()
         val info = link.connectionInfo()
         if (info == null) {
-            AlertDialog.Builder(this).setTitle(context.getString(R.string.conn_title)).setMessage(context.getString(R.string.conn_not_paired))
-                .setPositiveButton(context.getString(R.string.ok), null)
-                .setNeutralButton(context.getString(R.string.pair_paste)) { _, _ -> pastePairingLink() }
-                .setOnDismissListener { hideSystemUi() }.show().pairingButtons(context)
-                .also { it.getButton(AlertDialog.BUTTON_NEUTRAL)?.isAllCaps = false }
+            showNearby()
             return
         }
         val none = context.getString(R.string.conn_none)
@@ -1030,6 +1159,11 @@ class MainActivity : Activity(), SensorEventListener {
         })
         val reconnect = { stream.stop(); if (resumed) stream.start() }
         var settings: AlertDialog? = null
+        body.addView(android.widget.Button(this).apply {
+            text = context.getString(R.string.rl_title)
+            isAllCaps = false
+            setOnClickListener { settings?.dismiss(); showNearby() }
+        })
         // pairing another computer without a camera: the buttons of this dialog are all taken, so this one sits in the body
         body.addView(android.widget.Button(this).apply {
             text = context.getString(R.string.pair_paste)
@@ -1581,6 +1715,8 @@ class MainActivity : Activity(), SensorEventListener {
 
     override fun onDestroy() {
         destroyed = true
+        nearbyDialog?.dismiss()
+        demoDialog?.dismiss()
         resumed = false
         panelInFront = false
         dismissFullscreenView(restoreFocus = false)
@@ -2339,10 +2475,16 @@ class MainActivity : Activity(), SensorEventListener {
             if (ok(key)) runOnUiThread { showConnectionSettings() }
         }
 
+        @JavascriptInterface
+        fun rigNearby(key: String) {
+            if (ok(key)) runOnUiThread { if (resumed && link.route != AgentLink.Route.USB) showNearby() }
+        }
+
         /** Switches to another paired computer and reloads the panel from it. */
         @JavascriptInterface
         fun selectPc(key: String, id: String) {
             if (!ok(key) || !PhoneNotificationListener.changeComputer { link.select(id) }) return
+            scanGeneration++
             bridgeFollowsComputer()
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread

@@ -57,9 +57,41 @@ public sealed partial class SystemMonitor
 #endif
     }
 
-    /// <summary>The current clock, on Linux only: scaling_cur_freq, falling back to cpuinfo_cur_freq and then /proc/cpuinfo
-    /// (read at most once per sample, for VMs without cpufreq). What Windows gives without a driver is the rated clock, and
-    /// macOS gives none. None is better than a wrong one.</summary>
+    // Windows returns the power manager's throttled clock. Keep it separate from measured core
+    // clocks, as it may stay at the nominal rate during boost. No driver or external process.
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PowerInfo
+    {
+        public uint Number, MaxMhz, CurrentMhz, Limit, MaxIdleState, CurrentIdleState;
+    }
+
+    [DllImport("powrprof.dll")]
+    private static extern int CallNtPowerInformation(int level, IntPtr input, uint inputSize,
+        [Out] PowerInfo[] values, uint size);
+
+    private PowerInfo[]? _powerInfo;
+
+    private double? WindowsPanelClock(IReadOnlyList<CpuCoreReading>? cores)
+    {
+        if (!OperatingSystem.IsWindows() || !PanelReading || config == null ||
+            cores?.Any(core => core.ClockMhz > 0) == true ||
+            !config.Get().Widgets(enabledPagesOnly: true).Any(w => w.Type == "riglume")) return null;
+        try
+        {
+            var count = GetActiveProcessorCount(ushort.MaxValue);
+            if (count is 0 or > 4096) return null;
+            if (_powerInfo?.Length != count) _powerInfo = new PowerInfo[count];
+            if (CallNtPowerInformation(11, IntPtr.Zero, 0, _powerInfo, count * (uint)Marshal.SizeOf<PowerInfo>()) != 0)
+                return null;
+            uint fastest = 0;
+            foreach (var entry in _powerInfo)
+                if (entry.CurrentMhz <= 20000) fastest = Math.Max(fastest, entry.CurrentMhz);
+            return fastest == 0 ? null : fastest;
+        }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { return null; }
+    }
+
+    /// <summary>Linux per-core clock from cpufreq or /proc/cpuinfo (read at most once per sample).</summary>
     private static double? CoreClock(int core, ref Dictionary<int, double>? procClocks) => OperatingSystem.IsLinux()
         ? CoreClockFrom(core, "/sys/devices/system/cpu", ref procClocks, static () => ReadText("/proc/cpuinfo")) : null;
 
